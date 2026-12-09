@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경기 날짜 투표</title>
+<meta name="description" content="되는 날짜를 누르면 가장 많은 사람이 모이는 경기 날짜를 골라 드려요.">
+<!-- 카카오톡/SNS 미리보기 카드. 배포 후 og:image 와 og:url 을 실제 주소(https://...)로 바꿔 주세요. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="우리 팀 경기 날짜 정하기">
+<meta property="og:description" content="되는 날만 눌러 주세요. 가장 많이 모이는 날로 정해요.">
+<meta property="og:image" content="https://YOUR-SITE.vercel.app/og.png">
+<meta property="og:url" content="https://YOUR-SITE.vercel.app/">
+<meta name="theme-color" content="#0b7a3e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b7a3e'/%3E%3Crect x='9' y='7' width='14' height='18' rx='2.5' fill='%23ffd21a' transform='rotate(-8 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Black+Han+Sans&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<style>
+/* VOICE everyday, team sport: brisk, clear, a little stadium energy
+   IDEA a matchday fixture board: the pitch as header, the referee's yellow card holds the chosen date
+   PICTURE the live calendar itself, each day filled greener as more players say yes
+   COLOUR pitch green field, white/near-black ground, card yellow accent, chalk white lines
+   TYPE Black Han Sans for Korean display, Barlow Condensed for numbers, Pretendard for text
+   LAYOUT green band with title + yellow card; below, calendar left and ranking right; phone stacks title, card, calendar, ranking */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b120e);--ink:light-dark(#0f1a14,#eaf2ec);--mut:light-dark(#5b6a61,#93a69a);--pitch:#0b7a3e;--pitch2:#096a35;--card:#ffd21a;--line:light-dark(#dde5df,#223129);--cell:light-dark(#f2f6f3,#131d17);--panel:light-dark(#ffffff,#101912);--red:light-dark(#d23a2a,#ff7a66);--blue:light-dark(#2160c4,#7fb0ff)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:linear-gradient(180deg,var(--pitch) 0%,var(--pitch2) 100%);color:#fff;position:relative;overflow:hidden}
+.hero .stripes{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 80px,transparent 80px 160px);pointer-events:none}
+.hero .chalk{position:absolute;left:0;right:0;bottom:0;height:70px;pointer-events:none}
+.top{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 40px;align-items:end;padding-bottom:30px}
+h1{font-family:"Black Han Sans",Pretendard,sans-serif;font-weight:400;font-size:clamp(34px,5vw,52px);line-height:1.08;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0;max-width:34em;color:rgba(255,255,255,.88)}
+.me{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.22);font-size:15px}
+.pill b{font-weight:700}
+.ghost{background:transparent;border:1.5px solid rgba(255,255,255,.55);color:#fff;border-radius:999px;min-height:40px;padding:6px 14px;cursor:pointer}
+.ghost:hover{background:rgba(255,255,255,.12)}
+.ycard{width:min(300px,100%);background:var(--card);color:#1a1600;border-radius:14px;padding:18px 20px 16px;transform:rotate(-3deg);box-shadow:0 2px 0 rgba(0,0,0,.18),0 14px 26px -12px rgba(0,0,0,.45);animation:flip .5s ease-out both}
+.ycard small{display:block;font-size:14px;font-weight:600}
+.ycard .big{font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:clamp(52px,7vw,68px);line-height:1;letter-spacing:-.01em;margin:6px 0 4px;white-space:nowrap}
+.ycard .big span{font-family:Pretendard,sans-serif;font-size:.4em;font-weight:700;margin-left:6px}
+.ycard p{margin:0;font-size:15px}
+@keyframes flip{from{transform:rotate(-14deg) translateY(-14px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.ycard{animation:none}}
+main.band{padding-top:28px}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+h2{font-size:20px;line-height:1.2;margin:0;font-weight:800;letter-spacing:-.01em}
+.nav{display:flex;align-items:center;gap:6px}
+.nav button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--cell);cursor:pointer;font-size:18px}
+.nav button:hover{border-color:var(--pitch)}
+#month{font-family:"Barlow Condensed",Pretendard,sans-serif;font-weight:700;font-size:22px;min-width:7.5em;text-align:center;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mut);margin:0 0 12px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.wd,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wd div{text-align:center;font-size:13px;font-weight:700;color:var(--mut);padding-bottom:4px}
+.wd div:first-child{color:var(--red)}.wd div:last-child{color:var(--blue)}
+.c{position:relative;aspect-ratio:1/1;min-height:46px;border-radius:12px;border:1.5px solid transparent;background:color-mix(in srgb,var(--pitch) calc(var(--r,0) * 100%),var(--cell));display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:6px 7px;cursor:pointer;text-align:left;transition:transform .1s}
+.c:hover:not(:disabled){border-color:var(--pitch)}
+.c:active:not(:disabled){transform:scale(.95)}
+.c .d{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;line-height:1}
+.c .n{font-size:13px;font-weight:700;line-height:1;white-space:nowrap}
+.c.hi{color:#fff}
+.c.sun .d{color:var(--red)}.c.sat .d{color:var(--blue)}
+.c.hi.sun .d,.c.hi.sat .d{color:#fff}
+.c.today .d{text-decoration:underline;text-underline-offset:3px}
+.c.past{opacity:.35;cursor:default}
+.c.empty{background:none;cursor:default}
+.c.yes{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--card)}
+.c.yes::after,.c.maybe::after{content:"";position:absolute;top:6px;right:6px;width:12px;height:12px;border-radius:50%;background:var(--card);border:2px solid #1a1600}
+.c.maybe{border-style:dashed;border-color:var(--ink)}
+.c.maybe::after{background:transparent;border-color:var(--ink)}
+.c.hi.maybe::after{border-color:#fff}
+.c.best{outline:3px solid var(--card);outline-offset:1px}
+.foot{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-top:14px;font-size:14px;color:var(--mut)}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--cell);cursor:pointer;font-weight:600;font-size:15px}
+.btn:hover{border-color:var(--pitch)}
+.btn.pri{background:var(--pitch);border-color:var(--pitch);color:#fff}
+.btn.pri:hover{background:var(--pitch2)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--card);outline-offset:2px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:14px;font-size:15px}
+.ctrl label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.ctrl input[type=checkbox]{width:20px;height:20px;accent-color:var(--pitch)}
+.ctrl input[type=range]{width:120px;accent-color:var(--pitch)}
+.ctrl output{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;min-width:2.6em;white-space:nowrap}
+ol.rank{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rank details{border:1px solid var(--line);border-radius:12px;background:var(--cell)}
+.rank details[open]{background:var(--panel)}
+.rank summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;min-height:44px}
+.rank summary::-webkit-details-marker{display:none}
+.rk{font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:24px;line-height:1;color:var(--mut)}
+li:first-child .rk{color:var(--pitch)}
+.dt{font-weight:700;white-space:nowrap}
+.cnt{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;white-space:nowrap;text-align:right}
+.cnt em{font-style:normal;font-family:Pretendard,sans-serif;font-size:13px;color:var(--mut);font-weight:600;margin-left:4px}
+.bar{grid-column:2/4;height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:flex}
+.bar i{display:block;height:100%;background:var(--pitch)}
+.bar i+i{background:color-mix(in srgb,var(--pitch) 35%,transparent)}
+.ok{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--card);color:#1a1600;font-size:12px;font-weight:700;vertical-align:2px}
+.who{padding:0 12px 12px 46px;font-size:14px;color:var(--mut)}
+.who b{color:var(--ink);font-weight:700}
+.empty-s{padding:28px 12px;text-align:center;color:var(--mut);border:1.5px dashed var(--line);border-radius:12px}
+.people{margin-top:24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--cell);border:1px solid var(--line);font-size:14px}
+.chip b{font-family:"Barlow Condensed",sans-serif;font-size:16px;color:var(--pitch)}
+.chip.mine{border-color:var(--pitch);border-width:2px}
+.note{font-size:13px;color:var(--mut);margin:12px 0 0}
+.banner{display:none;margin:0 0 16px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--card) 30%,var(--panel));border:1px solid color-mix(in srgb,var(--card) 70%,var(--line));font-size:14px}
+.banner.on{display:block}
+.ov{position:fixed;inset:0;background:rgba(4,20,10,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.ov.on{display:flex}
+.dlg{background:var(--panel);color:var(--ink);border-radius:18px;padding:24px;width:min(420px,100%);box-shadow:0 20px 50px -20px rgba(0,0,0,.6)}
+.dlg h3{font-family:"Black Han Sans",Pretendard,sans-serif;font-weight:400;font-size:28px;margin:0 0 6px;line-height:1.15}
+.dlg p{margin:0 0 16px;color:var(--mut);font-size:15px}
+.dlg input{width:100%;font-size:17px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--cell);margin-bottom:14px}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end}
+.copybox{width:100%;min-height:120px;margin-top:10px;font:14px/1.5 Pretendard,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--cell);display:none}
+.copybox.on{display:block}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.top{grid-template-columns:minmax(0,1fr)}.ycard{transform:rotate(-2deg);width:100%}.panel{padding:14px}.wd,.cal{gap:4px}.c{padding:4px 5px;border-radius:9px}.c .d{font-size:17px}.c .n{font-size:12px}.c.yes::after,.c.maybe::after{width:9px;height:9px;top:5px;right:5px}.who{padding-left:12px}}
+
+.room{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.14);font-size:15px;white-space:nowrap}
+.room b{font-family:"Barlow Condensed",sans-serif;font-size:18px;letter-spacing:.02em}
+.dlg .warn{background:color-mix(in srgb,var(--card) 28%,var(--panel));border:1px solid color-mix(in srgb,var(--card) 70%,var(--line));color:var(--ink);border-radius:12px;padding:10px 12px;font-size:14px;margin:-4px 0 14px;display:none}
+.dlg .warn.on{display:block}
+.row{flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header class="hero band">
+  <div class="stripes"></div>
+  <svg class="chalk" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 68H1200M480 68A120 60 0 0 1 720 68" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
+  <div class="wrap top">
+    <div>
+      <h1>우리 팀 경기 날짜 정하기</h1>
+      <p class="lead">이름을 한 번 입력하고, 달력에서 되는 날을 눌러 주세요. 한 번 누르면 <b>가능</b>, 두 번 누르면 <b>애매</b>, 세 번 누르면 취소예요. 모두의 응답을 모아 가장 많이 모이는 날을 골라 드려요.</p>
+      <div class="me"><span class="pill" id="mePill">아직 이름을 입력하지 않았어요</span><button class="ghost" id="nameBtn" type="button">이름 입력</button><span class="room">투표 코드 <b id="roomCode">-</b></span><button class="ghost" id="newRoom" type="button">새 투표 만들기</button></div>
+    </div>
+    <div class="ycard" id="ycard" aria-live="polite">
+      <small>가장 많이 되는 날</small>
+      <div class="big" id="bestDate">-</div>
+      <p id="bestMeta">응답을 기다리는 중</p>
+    </div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <div class="banner" id="banner"></div>
+    <div class="grid">
+      <section class="panel" aria-labelledby="calH">
+        <div class="ph">
+          <h2 id="calH">내 가능한 날짜</h2>
+          <div class="nav"><button type="button" id="prev" aria-label="이전 달">‹</button><div id="month">-</div><button type="button" id="next" aria-label="다음 달">›</button></div>
+        </div>
+        <p class="legend"><span><i style="background:var(--card);border:2px solid #1a1600;border-radius:50%"></i>내가 가능</span><span><i style="border:2px dashed var(--ink);border-radius:50%"></i>내가 애매</span><span><i style="background:var(--pitch)"></i>진할수록 많이 가능</span></p>
+        <div class="wd"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+        <div class="cal" id="cal"></div>
+        <div class="foot"><span id="saveState">날짜를 누르면 바로 저장돼요</span><span><button class="btn" type="button" id="clearBtn">내 응답 지우기</button></span></div>
+      </section>
+
+      <section class="panel" aria-labelledby="rankH">
+        <div class="ph"><h2 id="rankH">날짜 순위</h2><button class="btn pri" type="button" id="copyBtn">단톡방에 공유할 결과 복사</button></div>
+        <div class="ctrl">
+          <label for="need">최소 인원 <input type="range" id="need" min="2" max="30" step="1"><output id="needOut">10명</output></label>
+          <label for="wkend"><input type="checkbox" id="wkend">주말만 보기</label>
+        </div>
+        <ol class="rank" id="rank"></ol>
+        <textarea class="copybox" id="copybox" readonly aria-label="복사할 결과"></textarea>
+        <p class="note">가능 1명 = 1점, 애매 1명 = 0.5점으로 계산하고, 동점이면 가능 인원이 많은 날이 앞에 와요. 날짜를 누르면 누가 되는지 보여요.</p>
+      </section>
+    </div>
+
+    <section class="people" aria-labelledby="pplH">
+      <div class="ph"><h2 id="pplH">응답한 사람 <span id="pplN" style="color:var(--pitch)">0</span>명</h2><button class="btn" type="button" id="refresh">새로고침</button></div>
+      <div class="chips" id="chips"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="band"><div class="wrap">로그인 없이 이름으로 응답해요. 같은 이름을 다시 입력하면 다른 기기에서도 내 응답을 이어서 고칠 수 있어요. 투표 코드가 담긴 링크를 아는 사람만 이 투표를 볼 수 있어요.</div></footer>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dlgH">
+  <form class="dlg" id="nameForm">
+    <h3 id="dlgH">단톡방에서 쓰는 이름</h3>
+    <p>다른 사람이 알아볼 수 있게 입력해 주세요. 한 번만 입력하면 이 기기가 기억해요.</p>
+    <input id="nameIn" maxlength="20" autocomplete="nickname" placeholder="예: 김민준" required>
+    <div class="warn" id="nameWarn"></div>
+    <div class="row"><button class="btn" type="button" id="cancelName">나중에</button><button class="btn pri" type="submit" id="nameOk">시작하기</button></div>
+  </form>
+</div>
+
+<script>
+/* ===== 설정: Supabase 대시보드 위쪽 [Connect] 버튼, 또는 Project Settings > API Keys 에서 복사 ===== */
+const SUPABASE_URL = 'https://xbmuhofupwzlprqvekvj.supabase.co';      // 예: 'https://abcdefgh.supabase.co'
+const SUPABASE_ANON_KEY = 'sb_publishable_tZVqhl9Vzr6oZZTo0BY8GQ_qf2BU8He'; // Publishable key (sb_publishable_...) 또는 예전 anon 키 (eyJ...). secret 키는 절대 금지
+/* ======================================================================= */
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const p=k.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
+const WD=['일','월','화','수','목','금','토'];
+const label=k=>{const d=parse(k);return (d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+')'};
+const isKey=k=>/^\d{4}-\d{2}-\d{2}$/.test(k);
+const clean=d=>{const o={};if(d&&typeof d==='object')for(const [k,v] of Object.entries(d))if(isKey(k)&&(v===1||v===2))o[k]=v;return o};
+const today=new Date();today.setHours(0,0,0,0);
+const TK=key(today);
+const LIVE=!!(SUPABASE_URL&&SUPABASE_ANON_KEY);
+
+/* ---- room (투표 코드) from the link: https://site/#코드 ---- */
+const roomFromHash=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(e){}h=h.replace(/[^0-9A-Za-z가-힣_-]/g,'').slice(0,40);return h||'main'};
+let room=roomFromHash();
+
+let ls={};
+try{ls=JSON.parse(localStorage.getItem('kickoff-v1')||'{}')||{}}catch(e){ls={}}
+const saveLS=()=>{try{localStorage.setItem('kickoff-v1',JSON.stringify(ls))}catch(e){}};
+ls.rooms=ls.rooms||{};
+const myName=()=>(ls.rooms[room]&&ls.rooms[room].name)||'';
+
+let people={};          // name -> days (others)
+let mine={name:myName(),days:{}};
+let loaded=false;
+let view=new Date(today.getFullYear(),today.getMonth(),1);
+let need=Number(ls.need)||10,wkOnly=false;
+
+/* ---- storage: Supabase RPC, or this browser only when not configured ---- */
+async function rpc(fn,args){
+  const r=await fetch(SUPABASE_URL.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:Object.assign({apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},SUPABASE_ANON_KEY.startsWith('eyJ')?{Authorization:'Bearer '+SUPABASE_ANON_KEY}:{}),body:JSON.stringify(args)});
+  const t=await r.text();
+  if(!r.ok){let m=t;try{m=JSON.parse(t).message||t}catch(e){}throw new Error(m)}
+  return t?JSON.parse(t):null;
+}
+function sample(){
+  let s=20260611;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  const names=['김민준','이서준','박도윤','최예준','정시우','강하준','조주원','윤지호','장지후','임준우','한도현','오건우','서현우','신우진','권선우','황연우','안유준','송정우','류승우','홍민성','전시윤','고은호'];
+  const out={};
+  names.forEach(n=>{const days={};
+    for(let d=1;d<=45;d++){const dt=new Date(today);dt.setDate(today.getDate()+d);const w=dt.getDay();
+      const p=w===6?.62:w===0?.48:w===5?.3:.12;const r=rnd();
+      if(r<p)days[key(dt)]=2;else if(r<p+.1)days[key(dt)]=1;}
+    out[n]=days;});
+  return out;
+}
+const demoKey=()=>'kickoff-demo-'+room;
+const store={
+  async load(){
+    if(LIVE){const rows=await rpc('get_room',{p_room:room})||[];const o={};rows.forEach(r=>{if(r&&r.name)o[String(r.name)]=clean(r.days)});return o}
+    let o=null;try{o=JSON.parse(localStorage.getItem(demoKey())||'null')}catch(e){}
+    if(!o){o=sample();try{localStorage.setItem(demoKey(),JSON.stringify(o))}catch(e){}}
+    return o;
+  },
+  async save(name,days){
+    if(LIVE)return rpc('save_response',{p_room:room,p_name:name,p_days:days});
+    const o=await store.load();if(Object.keys(days).length)o[name]=days;else delete o[name];
+    try{localStorage.setItem(demoKey(),JSON.stringify(o))}catch(e){}
+  },
+  async rename(a,b){
+    if(LIVE)return rpc('rename_response',{p_room:room,p_old:a,p_new:b});
+    const o=await store.load();if(o[b])throw new Error('name_taken');if(o[a]){o[b]=o[a];delete o[a]}
+    try{localStorage.setItem(demoKey(),JSON.stringify(o))}catch(e){}
+  }
+};
+
+function all(){
+  const o={};for(const [n,d] of Object.entries(people))o[n]={name:n,days:d};
+  if(mine.name)o[mine.name]={name:mine.name,days:mine.days};
+  return o;
+}
+function stats(){
+  const st={};
+  for(const p of Object.values(all())){
+    for(const [k,v] of Object.entries(p.days)){
+      const s=st[k]||(st[k]={k,y:[],m:[]});
+      if(v===2)s.y.push(p.name);else if(v===1)s.m.push(p.name);
+    }
+  }
+  return st;
+}
+function ranked(st){
+  return Object.values(st).filter(s=>s.k>=TK&&s.y.length+s.m.length>0)
+    .filter(s=>!wkOnly||[0,6].includes(parse(s.k).getDay()))
+    .sort((a,b)=>(b.y.length+b.m.length/2)-(a.y.length+a.m.length/2)||b.y.length-a.y.length||(a.k<b.k?-1:1));
+}
+
+function renderCal(st,best,total){
+  const y=view.getFullYear(),m=view.getMonth();
+  $('#month').textContent=y+'년 '+(m+1)+'월';
+  const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+  let h='';
+  for(let i=0;i<first;i++)h+='<div class="c empty" aria-hidden="true"></div>';
+  for(let d=1;d<=n;d++){
+    const dt=new Date(y,m,d),k=key(dt),w=dt.getDay(),past=k<TK,v=mine.days[k]||0,s=st[k];
+    const yc=s?s.y.length:0,r=total?yc/total:0;
+    const cls=['c',past?'past':'',v===2?'yes':v===1?'maybe':'',w===0?'sun':w===6?'sat':'',k===TK?'today':'',r>.6?'hi':'',best&&best.k===k?'best':''].join(' ');
+    const st2=v===2?'가능':v===1?'애매':'미선택';
+    h+=`<button type="button" class="${cls}" data-k="${k}" style="--r:${r.toFixed(3)}" ${past?'disabled':''} aria-label="${m+1}월 ${d}일 ${WD[w]}요일, 내 상태 ${st2}, 가능 ${yc}명"><span class="d">${d}</span><span class="n">${yc?yc+'명':''}</span></button>`;
+  }
+  $('#cal').innerHTML=h;
+}
+
+function render(){
+  const st=stats(),list=ranked(st),best=list[0],ppl=all(),total=Object.keys(ppl).length;
+  renderCal(st,best,total);
+  $('#roomCode').textContent=room;
+  $('#needOut').textContent=need+'명';
+  if(best){
+    const d=parse(best.k);
+    $('#bestDate').innerHTML=esc((d.getMonth()+1)+'/'+d.getDate())+'<span>'+WD[d.getDay()]+'요일</span>';
+    $('#bestMeta').textContent='가능 '+best.y.length+'명'+(best.m.length?' · 애매 '+best.m.length+'명':'')+' / 응답 '+total+'명'+(best.y.length>=need?' · 경기 성사':' · '+(need-best.y.length)+'명 더 필요');
+  }else{$('#bestDate').textContent='-';$('#bestMeta').textContent=loaded?'아직 응답이 없어요. 첫 번째로 골라 주세요!':'응답을 불러오는 중';}
+  $('#rank').innerHTML=list.length?list.slice(0,8).map((s,i)=>{
+    const yw=total?s.y.length/total*100:0,mw=total?s.m.length/total*100:0;
+    return `<li><details><summary><span class="rk">${i+1}</span><span class="dt">${esc(label(s.k))}${s.y.length>=need?'<span class="ok">성사</span>':''}</span><span class="cnt">${s.y.length}명${s.m.length?'<em>+애매 '+s.m.length+'</em>':''}</span><span class="bar" aria-hidden="true"><i style="width:${yw}%"></i><i style="width:${mw}%"></i></span></summary><div class="who"><b>가능</b> ${s.y.map(esc).join(', ')||'-'}${s.m.length?'<br><b>애매</b> '+s.m.map(esc).join(', '):''}</div></details></li>`;
+  }).join(''):`<li class="empty-s">${!loaded?'응답을 불러오는 중…':wkOnly?'주말에 가능한 응답이 아직 없어요.':'아직 고른 날짜가 없어요.'}</li>`;
+  const entries=Object.values(ppl).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  $('#pplN').textContent=entries.length;
+  $('#chips').innerHTML=entries.length?entries.map(p=>{const c=Object.keys(p.days).filter(k=>k>=TK).length;return `<span class="chip${p.name===mine.name?' mine':''}">${esc(p.name)}<b>${c}</b></span>`}).join(''):'<span class="note" style="margin:0">아직 아무도 응답하지 않았어요.</span>';
+  $('#mePill').textContent=mine.name?mine.name+'님으로 참여 중':'아직 이름을 입력하지 않았어요';
+  $('#nameBtn').textContent=mine.name?'이름 바꾸기':'이름 입력';
+}
+function banner(t){const b=$('#banner');b.textContent=t;b.classList.toggle('on',!!t)}
+
+/* ---- load + poll ---- */
+let timer=null,saving=false,dirty=false;
+async function refresh(){
+  try{
+    const o=await store.load();
+    if(mine.name&&o[mine.name]&&!dirty&&!saving)mine.days=o[mine.name];
+    delete o[mine.name];people=o;loaded=true;
+    if(LIVE)banner('');
+  }catch(e){loaded=true;banner('응답을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침을 눌러 주세요.')}
+  render();
+}
+
+/* ---- saving ---- */
+function queueSave(){
+  dirty=true;$('#saveState').textContent='저장 중…';
+  clearTimeout(timer);timer=setTimeout(flush,500);
+}
+async function flush(){
+  if(saving||!dirty||!mine.name)return;
+  saving=true;dirty=false;
+  const name=mine.name,days=Object.assign({},mine.days);
+  try{
+    await store.save(name,days);
+    $('#saveState').textContent=(LIVE?'저장됨 · ':'이 기기에만 저장됨 · ')+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){dirty=true;saving=false;$('#saveState').textContent='저장하지 못했어요. 잠시 후 다시 눌러 주세요.';return}
+  saving=false;
+  if(dirty){$('#saveState').textContent='저장 중…';flush()}
+}
+
+/* ---- name dialog ---- */
+let afterName=null,claim=null;
+function askName(then){
+  afterName=then||null;claim=null;
+  $('#nameIn').value=mine.name;$('#nameWarn').classList.remove('on');$('#nameOk').textContent=mine.name?'바꾸기':'시작하기';
+  $('#ov').classList.add('on');setTimeout(()=>$('#nameIn').focus(),30);
+}
+function closeName(){$('#ov').classList.remove('on')}
+function setName(v){mine.name=v;ls.rooms[room]={name:v};ls.name=v;saveLS()}
+$('#nameIn').addEventListener('input',()=>{claim=null;$('#nameWarn').classList.remove('on');$('#nameOk').textContent=mine.name?'바꾸기':'시작하기'});
+$('#nameForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const v=$('#nameIn').value.replace(/\s+/g,' ').trim().slice(0,20);if(!v)return;
+  if(v===mine.name){closeName();if(afterName){afterName();afterName=null}return}
+  if(claim!==v){try{const o=await store.load();delete o[mine.name];people=o}catch(err){}}
+  const taken=Object.prototype.hasOwnProperty.call(people,v);
+  if(taken&&claim!==v){
+    claim=v;const w=$('#nameWarn');
+    w.textContent='"'+v+'" 이름으로 이미 응답이 있어요. 본인이라면 그대로 이어서 고칠 수 있어요. 다른 사람이라면 이름 뒤에 구분을 붙여 주세요 (예: '+v+'2).';
+    w.classList.add('on');$('#nameOk').textContent='제가 맞아요, 이어서 하기';return;
+  }
+  const old=mine.name,hadDays=Object.keys(mine.days).length>0;
+  if(taken){ // 다른 기기에서 쓰던 내 응답 이어서 하기
+    mine.days=Object.assign({},people[v]);delete people[v];
+    setName(v);
+  }else if(old&&hadDays){ // 이름 바꾸기
+    try{await store.rename(old,v)}catch(err){
+      const w=$('#nameWarn');w.textContent=/name_taken/.test(err.message)?'방금 다른 사람이 그 이름을 썼어요. 다른 이름을 입력해 주세요.':'이름을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.';w.classList.add('on');return;
+    }
+    setName(v);
+  }else setName(v);
+  closeName();
+  if(afterName){afterName();afterName=null}
+  render();
+});
+$('#cancelName').addEventListener('click',()=>{afterName=null;closeName()});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov'){afterName=null;closeName()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('on')){afterName=null;closeName()}});
+$('#nameBtn').addEventListener('click',()=>askName());
+
+function toggle(k){
+  const v=mine.days[k]||0,nv=(v===0?2:v===2?1:0);
+  const d=Object.assign({},mine.days);if(nv)d[k]=nv;else delete d[k];
+  mine.days=d;render();queueSave();
+}
+$('#cal').addEventListener('click',e=>{
+  const b=e.target.closest('button.c');if(!b||b.disabled)return;
+  const k=b.dataset.k;
+  if(!mine.name){askName(()=>toggle(k));return}
+  toggle(k);
+});
+$('#prev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()});
+$('#next').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()});
+$('#clearBtn').addEventListener('click',()=>{if(!Object.keys(mine.days).length)return;mine.days={};render();queueSave()});
+$('#refresh').addEventListener('click',refresh);
+const needEl=$('#need');needEl.value=need;
+needEl.addEventListener('input',()=>{need=Number(needEl.value);ls.need=need;saveLS();render()});
+$('#wkend').addEventListener('change',e=>{wkOnly=e.target.checked;render()});
+
+$('#newRoom').addEventListener('click',()=>{
+  const a='abcdefghjkmnpqrstuvwxyz23456789';let c='fc-';
+  const r=new Uint32Array(6);crypto.getRandomValues(r);r.forEach(x=>c+=a[x%a.length]);
+  location.hash=c;
+});
+window.addEventListener('hashchange',()=>{
+  room=roomFromHash();people={};loaded=false;dirty=false;clearTimeout(timer);
+  mine={name:myName()||ls.name||'',days:{}};
+  render();refresh();
+  if(!myName()&&mine.name)setName(mine.name);
+});
+
+$('#copyBtn').addEventListener('click',async()=>{
+  const list=ranked(stats()),total=Object.keys(all()).length;
+  const lines=['[경기 날짜 투표 결과] 응답 '+total+'명'];
+  list.slice(0,5).forEach((s,i)=>lines.push((i+1)+'위 '+label(s.k)+' 가능 '+s.y.length+'명'+(s.m.length?' (+애매 '+s.m.length+')':'')+(s.y.length>=need?' - 성사':'')));
+  if(!list.length)lines.push('아직 응답이 없어요');
+  lines.push('','아직 안 고른 분은 여기서 골라 주세요','https://'+location.host+location.pathname+'#'+encodeURIComponent(room));
+  const txt=lines.join('\n'),btn=$('#copyBtn'),box=$('#copybox');
+  try{await navigator.clipboard.writeText(txt);btn.textContent='복사됐어요! 단톡방에 붙여넣기';box.classList.remove('on')}
+  catch(e){box.value=txt;box.classList.add('on');box.focus();box.select();btn.textContent='아래 글을 길게 눌러 복사하세요'}
+  setTimeout(()=>{btn.textContent='단톡방에 공유할 결과 복사'},2600);
+});
+
+if(!mine.name&&ls.name)setName(ls.name);
+if(!LIVE)banner('미리보기 모드예요. Supabase 주소와 키를 넣기 전이라 응답이 이 기기에만 저장되고, 예시 응답 22명이 들어 있어요.');
+render();
+refresh();
+setInterval(()=>{if(document.visibilityState==='visible')refresh()},15000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
+}
+</script>
+</body>
+</html>
